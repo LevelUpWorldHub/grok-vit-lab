@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0.0",
+  "republished_repo": "LevelUpWorldHub/grok-vit-lab",
+  "republished_url": "https://github.com/LevelUpWorldHub/grok-vit-lab",
+  "upstream_repo": "lucidrains/vit-pytorch",
+  "upstream_url": "https://github.com/lucidrains/vit-pytorch",
+  "upstream_author": "Phil Wang (lucidrains)",
+  "upstream_commit_sha": "8b81f69e583023cf13010dcd3c1c3833f09505ef",
+  "upstream_stars": 25600,
+  "upstream_forks": 3486,
+  "upstream_last_commit_utc": "2026-12-19T23:51:29Z",
+  "upstream_last_commit_pt": "2026-12-19 15:51 PST",
+  "license_spdx": "MIT",
+  "license_compliance_status": "permissive_verified",
+  "attribution_files": [
+    "LICENSE",
+    "NOTICE"
+  ],
+  "discovery_rank": 14,
+  "discovery_score": 79.54,
+  "hard_seals": {
+    "zero_spend": true,
+    "upstream_untouched": true,
+    "offline_ci_verified": true
+  },
+  "baseline_findings": [
+    {
+      "file": "vit_pytorch/vit.py",
+      "line": 127,
+      "issue": "ViT.forward silently accepts images SMALLER than the configured image_size: `x + self.pos_embedding[:seq]` truncates the positional embedding, so a (1,3,16,16) input to a 32x32 model returned logits of shape (1,10) instead of an error."
+    },
+    {
+      "file": "vit_pytorch/vit.py",
+      "line": 127,
+      "issue": "ViT.forward with a LARGER image fails with a cryptic `RuntimeError: The size of tensor a (65) must match the size of tensor b (17) at non-singleton dimension 1`."
+    },
+    {
+      "file": "vit_pytorch/vit.py",
+      "line": 120,
+      "issue": "Wrong channel count fails with a cryptic LayerNorm error (`Given normalized_shape=[192], expected input ... [2, 16, 64]`); a 3D input without batch dim fails with einops `KeyError: 3`. Same for simple_vit.py:113."
+    },
+    {
+      "file": "vit_pytorch/simple_vit.py",
+      "line": 15,
+      "issue": "posemb_sincos_2d divides by `(dim // 4 - 1)`, which is 0 when dim == 4 (allowed by the `dim % 4 == 0` check): positional embedding is all NaN and SimpleViT(dim=4) outputs NaN logits. The same formula appears in 17 other SimpleViT-family modules."
+    },
+    {
+      "file": "vit_pytorch/vit.py",
+      "line": 89,
+      "issue": "patch_size=0 raises `ZeroDivisionError: integer modulo by zero` instead of a validation error."
+    },
+    {
+      "file": "vit_pytorch/vit.py",
+      "line": 55,
+      "issue": "heads=0 constructs a zero-width attention (with `Initializing zero-element tensors is a no-op` warning) and fails at forward with `ZeroDivisionError` in rearrange."
+    },
+    {
+      "file": "vit_pytorch/vit.py",
+      "line": 116,
+      "issue": "num_classes=-1 is silently treated like num_classes=0 (mlp_head=None), returning the token sequence instead of rejecting the invalid class count."
+    },
+    {
+      "file": "vit_pytorch/vit.py",
+      "line": 91,
+      "issue": "Constructor checks use `assert` (divisibility line 91, pool line 96; simple_vit.py lines 86 and 14), which are stripped under `python -O`."
+    },
+    {
+      "file": "pyproject.toml",
+      "line": 10,
+      "issue": "Deprecated packaging metadata: `license = { file = \"LICENSE\" }` table form and the `License :: OSI Approved :: MIT License` classifier emit setuptools BuildBackendWarnings (removal deadline 2027-02-18); `[tool.pytest.ini_options] testpaths = [\"tests\", \".\"]` also collects the repo root; requires-python >=3.8; no CI workflow exists upstream."
+    },
+    {
+      "file": "vit_pytorch/",
+      "issue": "Ruff default rules: 395 findings across vit_pytorch/ and tests/ (mostly style: C417 unnecessary-map, I001 import sorting, F841 unused variables); vit.py and simple_vit.py each have I001 + C417 only. No F821 undefined names. Baseline pytest: 6 passed."
+    }
+  ],
+  "fixes_applied": [
+    "vit_pytorch/vit.py: added validate_image_input(); ViT.forward now raises ValueError for non-4D tensors, wrong channel counts, and any spatial size different from the configured image_size (smaller or larger).",
+    "vit_pytorch/simple_vit.py: SimpleViT.forward uses the same validate_image_input() check.",
+    "vit_pytorch/simple_vit.py: posemb_sincos_2d uses `max(dim // 4 - 1, 1)` so dim == 4 yields finite embeddings; same one-token guard applied to 17 SimpleViT-family modules.",
+    "vit_pytorch/vit.py and simple_vit.py: constructor asserts replaced by ValueError; non-positive image_size/patch_size/channels/heads/dim_head/dim and negative num_classes (ViT) rejected with ValueError.",
+    "pyproject.toml: distribution renamed grok-vit-lab, SPDX `license = \"MIT\"` + license-files, requires-python >=3.11, pytest restricted to tests/, ruff config added.",
+    "Added tests/test_grok_vit_lab_self_test.py, NOTICE, EVIDENCE.json/.md, memory_pack.json, MEMORY_PACK.md, .github/workflows/ci.yml."
+  ],
+  "before_after_summary": {
+    "before": "lucidrains/vit-pytorch @ 8b81f69: upstream tests 6 passed; ViT silently accepted undersized images, mismatched inputs produced cryptic RuntimeError/KeyError, SimpleViT with dim=4 produced NaN outputs, invalid constructor args raised ZeroDivisionError or were silently accepted, validation used asserts, deprecated license metadata, no CI.",
+    "after": "LevelUpWorldHub/grok-vit-lab: explicit ValueError validation in ViT and SimpleViT, finite dim=4 sincos embeddings, -O-safe validation, modern PEP 621 metadata, `import vit_pytorch` unchanged, offline CPU self-test suite with regression tests, evidence + Grok-tutor memory pack, CPU-only Python 3.11/3.12 CI."
+  }
+}

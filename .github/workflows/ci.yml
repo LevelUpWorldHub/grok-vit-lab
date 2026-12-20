@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: Python ${{ matrix.python-version }} (CPU, offline)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install CPU-only PyTorch and tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple \
+            torch torchvision einops pytest ruff
+          pip install --no-deps -e .
+
+      - name: Ruff lint (hardened files, self-tests, packaging-independent)
+        run: ruff check vit_pytorch/vit.py vit_pytorch/simple_vit.py tests
+
+      - name: Ruff bug/syntax gate across package
+        run: ruff check vit_pytorch tests --select E9,F63,F7,F82
+
+      - name: Pytest (upstream tests + grok-vit-lab self-tests)
+        run: pytest -v

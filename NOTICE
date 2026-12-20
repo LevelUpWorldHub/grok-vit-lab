@@ -1,0 +1,27 @@
+Grok ViT Lab (LevelUpWorldHub/grok-vit-lab)
+
+This product includes software originally developed by Phil Wang (lucidrains)
+as "vit-pytorch":
+  Original Repository: https://github.com/lucidrains/vit-pytorch
+  Original Commit SHA: 8b81f69e583023cf13010dcd3c1c3833f09505ef
+  Original Copyright:  Copyright (c) 2020 Phil Wang
+  Original License:    MIT License (preserved verbatim in LICENSE)
+
+Summary of Modifications by LevelUpWorldHub (2026):
+- Hardened vit_pytorch/vit.py (ViT) and vit_pytorch/simple_vit.py (SimpleViT) with explicit
+  input validation: forward passes now reject wrong spatial sizes, wrong channel counts, and
+  non-4D tensors with clear ValueError messages. Previously, ViT silently accepted images
+  smaller than the configured image_size by slicing its positional embedding.
+- Replaced constructor asserts (divisibility, pool type, sincos dimension) with ValueError so
+  validation survives `python -O`, and rejected non-positive patch_size / heads / dim_head /
+  dim / channels and negative num_classes with clear ValueError messages.
+- Fixed 2D sincos positional embeddings producing NaN when dim == 4 (division by
+  `dim // 4 - 1 == 0`) in simple_vit.py and 17 SimpleViT-family modules, using the
+  `max(dim // 4 - 1, 1)` guard already used by attn_residual_with_dca_simple_vit.py.
+- Modernized packaging metadata in pyproject.toml (PEP 621 SPDX license expression, Python
+  3.11+, test/lint configuration) while keeping the import name `vit_pytorch`.
+- Added an offline CPU self-test suite (tests/test_grok_vit_lab_self_test.py), provenance
+  evidence (EVIDENCE.json, EVIDENCE.md), a Grok-tutor memory pack (memory_pack.json,
+  MEMORY_PACK.md), and a CPU-only GitHub Actions CI workflow (.github/workflows/ci.yml).
+
+The original MIT copyright notice and license terms are retained in LICENSE.
